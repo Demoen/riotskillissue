@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.1] - 2026-12-17
+
+### Fixed
+
+- TFT and VALORANT status requests now accept missing or null `archive_at`,
+  `updated_at`, `incident_severity`, and `maintenance_status` fields.
+- VALORANT status responses now accept `ps5` and `xbox` as platform names.
+- The SDK updater now warns when the upstream generator is stale and the
+  schema is unchanged. It still blocks changes until the generator recovers.
+
 ## [1.2.0] - 2026-10-26
 
 ### Added
@@ -395,6 +405,7 @@ natural-language game analysis instead of returning disconnected API payloads.
 - **Pagination**: Async iterator `paginate()` for paginated endpoints.
 - **Static**: `DataDragonClient` for fetching versions and assets.
 
+[1.2.1]: https://github.com/Demoen/riotskillissue/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/Demoen/riotskillissue/compare/v1.1.5...v1.2.0
 [1.1.2]: https://github.com/Demoen/riotskillissue/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/Demoen/riotskillissue/compare/v1.1.0...v1.1.1
