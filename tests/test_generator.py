@@ -253,6 +253,42 @@ def test_generated_model_alias_round_trip() -> None:
     assert summoner.model_dump(by_alias=True)["summonerLevel"] == 42
 
 
+def test_generated_status_models_accept_live_incidents_and_maintenance() -> None:
+    from riotskillissue.models.tft.status_v1 import Status as TftStatus
+    from riotskillissue.models.valorant.status_v1 import Status as ValorantStatus
+
+    common = {
+        "id": 1,
+        "created_at": "2026-12-17T01:00:00Z",
+        "archive_at": None,
+        "updated_at": None,
+        "titles": [],
+        "updates": [],
+        "platforms": ["macos"],
+    }
+    tft = TftStatus.model_validate({**common, "incident_severity": "critical"})
+    assert tft.maintenance_status is None
+    assert tft.updated_at is None
+
+    valorant = ValorantStatus.model_validate(
+        {
+            **common,
+            "incident_severity": "info",
+            "maintenance_status": None,
+            "updated_at": "2026-12-17T02:00:00Z",
+            "platforms": ["windows", "ps5", "xbox"],
+        }
+    )
+    assert valorant.platforms == ["windows", "ps5", "xbox"]
+    assert valorant.maintenance_status is None
+
+    for model in (TftStatus, ValorantStatus):
+        maintenance = model.model_validate({**common, "maintenance_status": "scheduled"})
+        assert maintenance.incident_severity is None
+        with pytest.raises(ValidationError, match="maintenance_status"):
+            model.model_validate({**common, "maintenance_status": "unknown"})
+
+
 @pytest.mark.parametrize(
     "schema",
     [

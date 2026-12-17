@@ -62,6 +62,20 @@ def python_class_name(name: str) -> str:
     return value
 
 
+def _status_schema(raw_name: str, schema: dict[str, Any]) -> dict[str, Any]:
+    # Riot omits different required fields for incidents and scheduled maintenance.
+    schema = copy.deepcopy(schema)
+    optional = {"archive_at", "updated_at", "maintenance_status", "incident_severity"}
+    schema["required"] = [name for name in schema.get("required", []) if name not in optional]
+    if raw_name == "val-status-v1.StatusDto":
+        platforms = schema.get("properties", {}).get("platforms", {})
+        items = platforms.get("items", {})
+        if values := items.get("enum"):
+            items["enum"] = list(dict.fromkeys([*values, "ps5", "xbox"]))
+            platforms["description"] = f"(Legal values: {', '.join(items['enum'])})"
+    return schema
+
+
 @dataclass(frozen=True)
 class ApiGroup:
     game: str
@@ -431,6 +445,8 @@ class OpenApiParser:
     def _parse_components(self) -> None:
         schemas = self.spec.get("components", {}).get("schemas", {})
         for raw_name, schema in schemas.items():
+            if raw_name in {"tft-status-v1.StatusDto", "val-status-v1.StatusDto"}:
+                schema = _status_schema(raw_name, schema)
             game, module, name = self._model_identities[raw_name]
             enum_values = self._enum_values(schema)
             referenced_models = self._collect_model_references(schema)

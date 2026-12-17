@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import List, Literal
+from typing import List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -37,7 +37,8 @@ class PlatformData(BaseModel):
 
 
 class Status(BaseModel):
-    archive_at: str = Field(
+    archive_at: Optional[str] = Field(
+        default=None,
         alias="archive_at",
     )
     created_at: str = Field(
@@ -46,26 +47,29 @@ class Status(BaseModel):
     id: int = Field(
         alias="id",
     )
-    incident_severity: Literal["info", "warning", "critical"] = Field(
+    incident_severity: Optional[Literal["info", "warning", "critical"]] = Field(
+        default=None,
         alias="incident_severity",
         description="(Legal values:  info,  warning,  critical)",
     )
-    maintenance_status: Literal["scheduled", "in_progress", "complete"] = Field(
+    maintenance_status: Optional[Literal["scheduled", "in_progress", "complete"]] = Field(
+        default=None,
         alias="maintenance_status",
         description="".join(("(Legal values:  scheduled,  in_progress,  comp", "lete)")),
     )
-    platforms: List[Literal["windows", "macos", "android", "ios", "ps4", "xbone", "switch"]] = (
-        Field(
-            alias="platforms",
-            description="".join(
-                ("(Legal values: windows, macos, android, ios, p", "s4, xbone, switch)")
-            ),
-        )
+    platforms: List[
+        Literal["windows", "macos", "android", "ios", "ps4", "xbone", "switch", "ps5", "xbox"]
+    ] = Field(
+        alias="platforms",
+        description="".join(
+            ("(Legal values: windows, macos, android, ios, p", "s4, xbone, switch, ps5, xbox)")
+        ),
     )
     titles: List[Content] = Field(
         alias="titles",
     )
-    updated_at: str = Field(
+    updated_at: Optional[str] = Field(
+        default=None,
         alias="updated_at",
     )
     updates: List[Update] = Field(
