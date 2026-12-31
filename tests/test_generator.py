@@ -289,6 +289,78 @@ def test_generated_status_models_accept_live_incidents_and_maintenance() -> None
             model.model_validate({**common, "maintenance_status": "unknown"})
 
 
+def test_lor_status_parser_only_relaxes_status_metadata() -> None:
+    spec = json.loads(Path("spec/openapi.json").read_text(encoding="utf-8"))
+    parser = OpenApiParser(spec)
+    parser.parse()
+
+    status = parser.models["lor-status-v1.StatusDto"]
+    assert {prop.wire_name for prop in status.properties if not prop.required} == {
+        "archive_at",
+        "updated_at",
+        "incident_severity",
+        "maintenance_status",
+    }
+    update = parser.models["lor-status-v1.UpdateDto"]
+    assert any(prop.wire_name == "updated_at" and prop.required for prop in update.properties)
+
+
+@pytest.mark.parametrize("explicit_nulls", [False, True], ids=["omitted", "null"])
+def test_lor_platform_data_accepts_partial_statuses(explicit_nulls: bool) -> None:
+    from riotskillissue.models.lor.status_v1 import PlatformData
+
+    common = {
+        "created_at": "2026-12-17T01:00:00Z",
+        "titles": [],
+        "updates": [],
+        "platforms": ["windows"],
+    }
+    if explicit_nulls:
+        common.update(
+            archive_at=None, updated_at=None, incident_severity=None, maintenance_status=None
+        )
+    data = PlatformData.model_validate(
+        {
+            "id": "EUROPE",
+            "name": "Europe",
+            "locales": ["en_GB"],
+            "incidents": [{**common, "id": 1, "incident_severity": "critical"}],
+            "maintenances": [{**common, "id": 2, "maintenance_status": "scheduled"}],
+        }
+    )
+    incident, maintenance = data.incidents[0], data.maintenances[0]
+    assert incident.incident_severity == "critical"
+    assert incident.maintenance_status is None
+    assert maintenance.maintenance_status == "scheduled"
+    assert maintenance.incident_severity is None
+    for status in (incident, maintenance):
+        assert status.archive_at is None
+        assert status.updated_at is None
+
+
+def test_lor_status_keeps_enum_and_required_field_validation() -> None:
+    from riotskillissue.models.lor.status_v1 import Status
+
+    with pytest.raises(ValidationError) as exc:
+        Status.model_validate(
+            {
+                "id": 1,
+                "titles": [],
+                "updates": [],
+                "incident_severity": "unknown",
+                "maintenance_status": "unknown",
+                "platforms": ["ps5", "xbox"],
+            }
+        )
+    assert {error["loc"]: error["type"] for error in exc.value.errors()} == {
+        ("created_at",): "missing",
+        ("incident_severity",): "literal_error",
+        ("maintenance_status",): "literal_error",
+        ("platforms", 0): "literal_error",
+        ("platforms", 1): "literal_error",
+    }
+
+
 @pytest.mark.parametrize(
     "schema",
     [
