@@ -445,7 +445,11 @@ class OpenApiParser:
     def _parse_components(self) -> None:
         schemas = self.spec.get("components", {}).get("schemas", {})
         for raw_name, schema in schemas.items():
-            if raw_name in {"tft-status-v1.StatusDto", "val-status-v1.StatusDto"}:
+            if raw_name in {
+                "lor-status-v1.StatusDto",
+                "tft-status-v1.StatusDto",
+                "val-status-v1.StatusDto",
+            }:
                 schema = _status_schema(raw_name, schema)
             game, module, name = self._model_identities[raw_name]
             enum_values = self._enum_values(schema)
